@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -25,13 +26,18 @@ func (s *Server) alertActionInput(w http.ResponseWriter, r *http.Request) (orche
 	}
 	var req handlerActionRequest
 	if err := decodeActionRequest(r, &req); err != nil {
-		// The action path continues with actor defaults even when the body is malformed.
-		req = handlerActionRequest{}
+		writeErr(w, r, s.log, actionValidationError(err))
+		return orchestration.Actor{}, "", handlerActionRequest{}, false
 	}
 	if req.HandlerID == "" {
 		req.HandlerID = actor.ID
 	}
 	return actor, domain.AlertID(chi.URLParam(r, "id")), req, true
+}
+
+func actionValidationError(err error) error {
+	if err == nil { return domain.ErrValidation }
+	return fmt.Errorf("%w: %v", domain.ErrValidation, err)
 }
 
 func decodeActionRequest(r *http.Request, dst *handlerActionRequest) error {
