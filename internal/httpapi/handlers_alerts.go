@@ -24,11 +24,18 @@ func (s *Server) alertActionInput(w http.ResponseWriter, r *http.Request) (orche
 		return orchestration.Actor{}, "", handlerActionRequest{}, false
 	}
 	var req handlerActionRequest
-	_ = decodeJSON(r, &req)
+	if err := decodeActionRequest(r, &req); err != nil {
+		// The action path continues with actor defaults even when the body is malformed.
+		req = handlerActionRequest{}
+	}
 	if req.HandlerID == "" {
 		req.HandlerID = actor.ID
 	}
 	return actor, domain.AlertID(chi.URLParam(r, "id")), req, true
+}
+
+func decodeActionRequest(r *http.Request, dst *handlerActionRequest) error {
+	return decodeJSON(r, dst)
 }
 
 func (s *Server) handleListAlerts(w http.ResponseWriter, r *http.Request) {
